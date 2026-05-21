@@ -1,0 +1,330 @@
+{% extends "layout.html" %}
+{% block title %}{{ group.group_name }} — TaskFlow{% endblock %}
+
+{% block content %}
+
+<!-- ── Header ── -->
+<div class="flex items-center justify-between mb-6">
+  <div class="flex items-center gap-4">
+    <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-lg font-bold bg-brand/20 text-brand">
+      {{ group.group_name[:2].upper() }}
+    </div>
+    <div>
+      <h1 class="text-2xl font-bold text-white">{{ group.group_name }}</h1>
+      <p class="text-gray-500 text-sm mt-0.5 flex items-center gap-2">
+        <span class="font-mono bg-surface-card px-2 py-0.5 rounded text-xs text-gray-400">{{ group.join_code }}</span>
+        <span>·</span>
+        <span>{{ members_data | length }} member{{ 's' if members_data | length != 1 }}</span>
+      </p>
+    </div>
+  </div>
+  <div class="flex items-center gap-3">
+    <button onclick="document.getElementById('createModal').classList.remove('hidden')"
+      class="bg-brand hover:bg-brand-dark text-white px-4 py-2 rounded-xl text-sm font-semibold
+             transition shadow-lg shadow-brand/20 flex items-center gap-2">
+      <i data-lucide="plus" class="w-4 h-4"></i> New Task
+    </button>
+    <a href="{{ url_for('groups.index') }}"
+       class="text-sm text-gray-400 hover:text-white transition flex items-center gap-1">
+      <i data-lucide="arrow-left" class="w-4 h-4"></i> Back
+    </a>
+  </div>
+</div>
+
+<!-- ── Stats Row ── -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+  {% set stat_cards = [
+    ('Total Tasks',  stats.total,       'layers',         '#6366f1'),
+    ('Todo',         stats.todo,        'clock',          '#f59e0b'),
+    ('In Progress',  stats.in_progress, 'loader',         '#3b82f6'),
+    ('Done',         stats.done,        'check-circle-2', '#10b981'),
+  ] %}
+  {% for label, value, icon, color in stat_cards %}
+  <div class="glass rounded-xl px-4 py-3 flex items-center gap-3 animate-fade-in">
+    <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
+         style="background:{{ color }}22;">
+      <i data-lucide="{{ icon }}" class="w-4 h-4" style="color:{{ color }};"></i>
+    </div>
+    <div>
+      <p class="text-xl font-bold text-white leading-none">{{ value }}</p>
+      <p class="text-xs text-gray-500 mt-0.5">{{ label }}</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ── Members & Their Tasks ── -->
+<div class="space-y-4">
+  {% for item in members_data %}
+  <div class="glass rounded-2xl overflow-hidden animate-fade-in"
+       style="animation-delay: {{ loop.index0 * 0.06 }}s">
+
+    <!-- Member Header -->
+    <div class="px-5 py-4 flex items-center justify-between border-b border-surface-border cursor-pointer
+                hover:bg-white/5 transition"
+         onclick="toggleMember('member-{{ loop.index }}')">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-brand/20 text-brand flex items-center justify-center
+                    text-sm font-bold flex-shrink-0">
+          {{ item.user.name[:1].upper() }}
+        </div>
+        <div>
+          <p class="text-white font-medium text-sm flex items-center gap-2">
+            {{ item.user.name }}
+            {% if item.user.user_id == session['user_id'] %}
+              <span class="text-xs px-1.5 py-0.5 rounded bg-brand/20 text-brand">You</span>
+            {% endif %}
+          </p>
+          <p class="text-gray-500 text-xs">{{ item.user.email }}</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <div class="hidden md:flex items-center gap-3">
+          {% if item.total > 0 %}
+          <div class="flex items-center gap-1.5">
+            <div class="w-24 h-1.5 bg-surface-card rounded-full overflow-hidden">
+              <div class="h-full bg-green-500 rounded-full transition-all"
+                   style="width: {{ ((item.done / item.total) * 100) | int }}%"></div>
+            </div>
+            <span class="text-xs text-gray-400">{{ ((item.done / item.total) * 100) | int }}%</span>
+          </div>
+          {% endif %}
+          <div class="flex items-center gap-2 text-xs">
+            <span class="px-2 py-0.5 rounded-full bg-yellow-900/40 text-yellow-300">{{ item.todo }} todo</span>
+            <span class="px-2 py-0.5 rounded-full bg-blue-900/40 text-blue-300">{{ item.in_progress }} in progress</span>
+            <span class="px-2 py-0.5 rounded-full bg-green-900/40 text-green-300">{{ item.done }} done</span>
+          </div>
+        </div>
+        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-500 transition-transform"
+           id="chevron-member-{{ loop.index }}"></i>
+      </div>
+    </div>
+
+    <!-- Member Tasks -->
+    <div id="member-{{ loop.index }}" class="hidden">
+      {% if item.tasks %}
+      <div class="divide-y divide-surface-border">
+        {% for task in item.tasks %}
+        <div class="px-5 py-3 flex items-center justify-between hover:bg-white/5 transition group">
+          <div class="flex items-center gap-3 flex-1 min-w-0">
+
+            <!-- ✅ زرار الـ Done -->
+            <button
+              onclick="markDone({{ task.task_id }}, this)"
+              title="Mark as Done"
+              class="w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition
+                     {% if task.status == 'Done' %}
+                       bg-green-500 border-green-500 text-white cursor-default
+                     {% else %}
+                       border-gray-600 hover:border-green-500 hover:bg-green-500/20 text-transparent hover:text-green-400
+                     {% endif %}"
+              {% if task.status == 'Done' %}disabled{% endif %}>
+              <i data-lucide="check" class="w-3 h-3"></i>
+            </button>
+
+            <div class="min-w-0">
+              <p class="text-sm text-white truncate
+                        {% if task.status == 'Done' %}line-through text-gray-500{% endif %}"
+                 id="task-title-{{ task.task_id }}">
+                {{ task.title }}
+              </p>
+              {% if task.description %}
+              <p class="text-xs text-gray-600 truncate">{{ task.description }}</p>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 flex-shrink-0 ml-3">
+            {% if task.priority == 'High' %}
+              <span class="text-xs px-2 py-0.5 rounded-full bg-red-900/60 text-red-300">High</span>
+            {% elif task.priority == 'Medium' %}
+              <span class="text-xs px-2 py-0.5 rounded-full bg-yellow-900/60 text-yellow-300">Medium</span>
+            {% else %}
+              <span class="text-xs px-2 py-0.5 rounded-full bg-green-900/60 text-green-300">Low</span>
+            {% endif %}
+
+            {% if task.deadline %}
+            <span class="text-xs {% if task.is_overdue() %}text-red-400{% else %}text-gray-500{% endif %}
+                         flex items-center gap-1 hidden sm:flex">
+              <i data-lucide="calendar" class="w-3 h-3"></i>
+              {{ task.deadline.strftime('%b %d') }}
+            </span>
+            {% endif %}
+
+            <span class="text-xs px-2 py-0.5 rounded-full font-medium
+                         {% if task.status == 'Done' %}bg-green-900/40 text-green-300
+                         {% elif task.status == 'In Progress' %}bg-blue-900/40 text-blue-300
+                         {% else %}bg-yellow-900/40 text-yellow-300{% endif %}"
+                  id="task-status-badge-{{ task.task_id }}">
+              {{ task.status }}
+            </span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="px-5 py-6 text-center">
+        <p class="text-gray-600 text-sm">No tasks assigned yet.</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+  {% endfor %}
+</div>
+
+
+<!-- ══════════════════════════════════════════
+     CREATE TASK MODAL
+══════════════════════════════════════════ -->
+<div id="createModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4"
+     style="background:rgba(0,0,0,0.7); backdrop-filter:blur(4px);">
+  <div class="glass rounded-2xl w-full max-w-lg p-6 animate-fade-in">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="text-white font-bold text-lg flex items-center gap-2">
+        <i data-lucide="plus-circle" class="w-5 h-5 text-brand"></i> New Task in {{ group.group_name }}
+      </h2>
+      <button onclick="document.getElementById('createModal').classList.add('hidden')"
+        class="text-gray-500 hover:text-white transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <form method="POST" action="{{ url_for('tasks.create') }}" class="space-y-4">
+      <!-- الجروب مخفي وبيتبعت أوتوماتيك -->
+      <input type="hidden" name="group_id" value="{{ group.group_id }}">
+
+      <div>
+        <label class="block text-xs text-gray-400 mb-1 uppercase tracking-wider">Title *</label>
+        <input type="text" name="title" required
+          class="w-full bg-surface border border-surface-border rounded-xl px-4 py-2.5 text-white text-sm
+                 focus:border-brand outline-none transition placeholder-gray-600"
+          placeholder="What needs to be done?"/>
+      </div>
+
+      <div>
+        <label class="block text-xs text-gray-400 mb-1 uppercase tracking-wider">Description</label>
+        <textarea name="description" rows="2"
+          class="w-full bg-surface border border-surface-border rounded-xl px-4 py-2.5 text-white text-sm
+                 focus:border-brand outline-none transition placeholder-gray-600 resize-none"
+          placeholder="Optional details…"></textarea>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1 uppercase tracking-wider">Status</label>
+          <select name="status"
+            class="w-full bg-surface border border-surface-border rounded-xl px-3 py-2.5 text-gray-300 text-sm
+                   focus:border-brand outline-none transition">
+            {% for s in ['Todo','In Progress','Done'] %}
+              <option value="{{ s }}">{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1 uppercase tracking-wider">Priority</label>
+          <select name="priority"
+            class="w-full bg-surface border border-surface-border rounded-xl px-3 py-2.5 text-gray-300 text-sm
+                   focus:border-brand outline-none transition">
+            {% for p in ['Low','Medium','High'] %}
+              <option value="{{ p }}" {% if p=='Medium' %}selected{% endif %}>{{ p }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1 uppercase tracking-wider">Deadline</label>
+          <input type="date" name="deadline"
+            class="w-full bg-surface border border-surface-border rounded-xl px-3 py-2.5 text-gray-300 text-sm
+                   focus:border-brand outline-none transition"/>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1 uppercase tracking-wider">Assign To</label>
+          <select name="assigned_to"
+            class="w-full bg-surface border border-surface-border rounded-xl px-3 py-2.5 text-gray-300 text-sm
+                   focus:border-brand outline-none transition">
+            {% for item in members_data %}
+              <option value="{{ item.user.user_id }}"
+                {% if item.user.user_id == session['user_id'] %}selected{% endif %}>
+                {{ item.user.name }}{% if item.user.user_id == session['user_id'] %} (You){% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="flex gap-3 pt-2">
+        <button type="submit"
+          class="flex-1 bg-brand hover:bg-brand-dark text-white py-2.5 rounded-xl text-sm font-semibold transition">
+          Create Task
+        </button>
+        <button type="button"
+          onclick="document.getElementById('createModal').classList.add('hidden')"
+          class="px-5 bg-surface-card hover:bg-surface-border text-gray-400 rounded-xl text-sm transition">
+          Cancel
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Toggle member section ──
+function toggleMember(id) {
+  const el = document.getElementById(id);
+  const chevron = document.getElementById('chevron-' + id);
+  el.classList.toggle('hidden');
+  chevron.style.transform = el.classList.contains('hidden') ? '' : 'rotate(180deg)';
+}
+
+// افتح العضو الأول تلقائياً
+document.addEventListener('DOMContentLoaded', () => {
+  const first = document.getElementById('member-1');
+  if (first) {
+    first.classList.remove('hidden');
+    const ch = document.getElementById('chevron-member-1');
+    if (ch) ch.style.transform = 'rotate(180deg)';
+  }
+  // اغلق الـ modal لو ضغطت برا
+  document.getElementById('createModal').addEventListener('click', function(e) {
+    if (e.target === this) this.classList.add('hidden');
+  });
+});
+
+// ── Mark as Done ──
+async function markDone(taskId, btn) {
+  btn.disabled = true;
+  btn.style.opacity = '0.5';
+  try {
+    const res = await fetch(`/tasks/mark-done/${taskId}`, {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    });
+    if (!res.ok) throw new Error('failed');
+
+    // تحديث الـ UI فوراً بدون reload
+    btn.className = 'w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition bg-green-500 border-green-500 text-white cursor-default';
+    btn.style.opacity = '1';
+
+    const title = document.getElementById('task-title-' + taskId);
+    if (title) title.className = title.className + ' line-through text-gray-500';
+
+    const badge = document.getElementById('task-status-badge-' + taskId);
+    if (badge) {
+      badge.className = 'text-xs px-2 py-0.5 rounded-full font-medium bg-green-900/40 text-green-300';
+      badge.textContent = 'Done';
+    }
+  } catch (err) {
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    alert('Could not update task. Please try again.');
+  }
+}
+</script>
+{% endblock %}

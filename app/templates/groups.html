@@ -1,0 +1,134 @@
+{% extends "layout.html" %}
+{% block title %}Groups — TaskFlow{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <div>
+    <h1 class="text-2xl font-bold text-white">Groups</h1>
+    <p class="text-gray-500 text-sm mt-0.5">Create and manage your team groups</p>
+  </div>
+  <a href="{{ url_for('tasks.dashboard') }}"
+     class="text-sm text-gray-400 hover:text-white transition flex items-center gap-1">
+    <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Dashboard
+  </a>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+  <!-- ── Create Group Form ── -->
+  <div class="space-y-4">
+
+    <!-- Create -->
+    <div class="glass rounded-2xl p-6 animate-fade-in">
+      <h2 class="text-white font-semibold mb-4 flex items-center gap-2">
+        <i data-lucide="plus-circle" class="w-5 h-5 text-brand"></i>
+        New Group
+      </h2>
+      <form method="POST" action="{{ url_for('groups.index') }}" class="space-y-4">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1.5 uppercase tracking-wider">Group Name *</label>
+          <input type="text" name="group_name" required maxlength="100"
+            class="w-full bg-surface border border-surface-border rounded-xl px-4 py-2.5 text-white text-sm
+                   focus:border-brand outline-none transition placeholder-gray-600"
+            placeholder="e.g. Backend Team…"/>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1.5 uppercase tracking-wider">Join Code *</label>
+          <input type="text" name="join_code" required maxlength="50"
+            class="w-full bg-surface border border-surface-border rounded-xl px-4 py-2.5 text-white text-sm
+                   focus:border-brand outline-none transition placeholder-gray-600"
+            placeholder="e.g. BACKEND-001"/>
+        </div>
+        <button type="submit"
+          class="w-full bg-brand hover:bg-brand-dark text-white py-2.5 rounded-xl text-sm font-semibold transition">
+          Create Group
+        </button>
+      </form>
+    </div>
+
+    <!-- Join -->
+    <div class="glass rounded-2xl p-6 animate-fade-in">
+      <h2 class="text-white font-semibold mb-4 flex items-center gap-2">
+        <i data-lucide="log-in" class="w-5 h-5 text-brand"></i>
+        Join a Group
+      </h2>
+      <form method="POST" action="{{ url_for('groups.join') }}" class="space-y-4">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1.5 uppercase tracking-wider">Join Code *</label>
+          <input type="text" name="join_code" required
+            class="w-full bg-surface border border-surface-border rounded-xl px-4 py-2.5 text-white text-sm
+                   focus:border-brand outline-none transition placeholder-gray-600"
+            placeholder="Enter the group code…"/>
+        </div>
+        <button type="submit"
+          class="w-full bg-surface-card hover:bg-surface-border text-white py-2.5 rounded-xl text-sm font-semibold transition">
+          Join Group
+        </button>
+      </form>
+    </div>
+
+  </div>
+
+  <!-- ── Groups List ── -->
+  <div class="lg:col-span-2">
+    {% if groups_data %}
+    <div class="space-y-3">
+      {% for item in groups_data %}
+
+      {# ✅ الكارد بقى <a> بدل <div> ─ ده هو إصلاح البج #}
+      <a href="{{ url_for('groups.detail', group_id=item.group.group_id) }}"
+         class="glass rounded-xl px-5 py-4 flex items-center justify-between animate-fade-in
+                hover:border-brand/50 hover:bg-brand/5 transition block cursor-pointer"
+         style="animation-delay:{{ loop.index0 * 0.05 }}s">
+
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold flex-shrink-0
+                      bg-brand/20 text-brand">
+            {{ item.group.group_name[:2].upper() }}
+          </div>
+          <div>
+            <p class="text-white font-medium text-sm">{{ item.group.group_name }}</p>
+            <p class="text-gray-500 text-xs">
+              {{ item.member_count }} member{{ 's' if item.member_count != 1 }} ·
+              {{ item.task_count }} task{{ 's' if item.task_count != 1 }}
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span class="text-xs px-2.5 py-1 rounded-full font-medium bg-surface-card text-gray-400 font-mono">
+            {{ item.group.join_code }}
+          </span>
+
+          {# زرار الحذف ─ نوقف الـ propagation عشان ما يفتحش الجروب #}
+          {% if item.group.created_by == session['user_id'] %}
+          <form method="POST" action="{{ url_for('groups.delete', group_id=item.group.group_id) }}"
+                onsubmit="return confirm('Delete group? All tasks in this group will be deleted.')"
+                onclick="event.stopPropagation()">
+            <button type="submit"
+              class="p-2 rounded-lg hover:bg-red-900/40 text-gray-500 hover:text-red-400 transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </form>
+          {% endif %}
+
+          <i data-lucide="chevron-right" class="w-4 h-4 text-gray-600"></i>
+        </div>
+
+      </a>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="glass rounded-2xl flex flex-col items-center justify-center py-20 animate-fade-in">
+      <div class="w-14 h-14 bg-surface-card rounded-2xl flex items-center justify-center mb-4">
+        <i data-lucide="users" class="w-7 h-7 text-gray-600"></i>
+      </div>
+      <p class="text-white font-semibold mb-1">No groups yet</p>
+      <p class="text-gray-500 text-sm">Create or join a group to get started.</p>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

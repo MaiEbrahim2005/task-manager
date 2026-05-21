@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}TaskFlow{% endblock %}</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: { DEFAULT: '#6366f1', dark: '#4f46e5', light: '#818cf8' },
+            surface: { DEFAULT: '#1e1e2e', card: '#2a2a3e', border: '#3a3a52' }
+          },
+          fontFamily: {
+            sans: ['"DM Sans"', 'ui-sans-serif', 'system-ui'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+  <style>
+    body { background: #13131f; font-family: 'DM Sans', sans-serif; }
+    .glass { background: rgba(42,42,62,0.7); backdrop-filter: blur(12px); border: 1px solid rgba(99,102,241,0.15); }
+    .priority-high    { border-left: 3px solid #ef4444; }
+    .priority-medium  { border-left: 3px solid #f59e0b; }
+    .priority-low     { border-left: 3px solid #10b981; }
+    .status-badge-pending     { background:#312e81; color:#a5b4fc; }
+    .status-badge-in_progress { background:#1e3a5f; color:#7dd3fc; }
+    .status-badge-completed   { background:#064e3b; color:#6ee7b7; }
+    .scrollbar-thin::-webkit-scrollbar { width: 4px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #4f46e5; border-radius: 4px; }
+
+    /* Fade-in animation */
+    @keyframes fadeInUp {
+      from { opacity:0; transform:translateY(16px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .animate-fade-in { animation: fadeInUp .35s ease both; }
+
+    /* Flash messages */
+    .flash-success { background:#064e3b; border:1px solid #10b981; color:#6ee7b7; }
+    .flash-error   { background:#450a0a; border:1px solid #ef4444; color:#fca5a5; }
+    .flash-info    { background:#0c1a2e; border:1px solid #3b82f6; color:#93c5fd; }
+  </style>
+</head>
+
+<body class="text-gray-200 min-h-screen">
+
+  <!-- ── Navbar ── -->
+  {% if session.get('user_id') %}
+  <nav class="glass sticky top-0 z-50 px-6 py-3 flex items-center justify-between">
+    <a href="{{ url_for('tasks.dashboard') }}" class="flex items-center gap-2 text-white font-semibold text-lg">
+      <span class="bg-brand text-white w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold">TF</span>
+      TaskFlow
+    </a>
+
+    <div class="flex items-center gap-4">
+      <a href="{{ url_for('tasks.dashboard') }}"
+         class="text-sm text-gray-400 hover:text-white transition flex items-center gap-1">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+      </a>
+      <a href="{{ url_for('groups.index') }}"
+        class="text-sm text-gray-400 hover:text-white transition flex items-center gap-1">
+        <i data-lucide="users" class="w-4 h-4"></i> Groups
+      </a>
+      <span class="text-gray-600">|</span>
+      <span class="text-sm text-gray-400">
+        <i data-lucide="user" class="w-4 h-4 inline"></i> {{ session.name }}
+      </span>
+      <a href="{{ url_for('auth.logout') }}"
+         class="text-sm bg-surface-card hover:bg-surface-border text-gray-300 px-3 py-1.5 rounded-lg transition">
+        Logout
+      </a>
+    </div>
+  </nav>
+  {% endif %}
+
+  <!-- ── Flash Messages ── -->
+  <div class="max-w-7xl mx-auto px-4 pt-4 space-y-2">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash-{{ category }} animate-fade-in px-4 py-3 rounded-lg text-sm flex items-center justify-between"
+             role="alert">
+          <span>{{ message }}</span>
+          <button onclick="this.parentElement.remove()" class="opacity-60 hover:opacity-100 ml-4">✕</button>
+        </div>
+      {% endfor %}
+    {% endwith %}
+  </div>
+
+  <!-- ── Page Content ── -->
+  <main class="max-w-7xl mx-auto px-4 py-6">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Init Lucide icons -->
+  <script>lucide.createIcons();</script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

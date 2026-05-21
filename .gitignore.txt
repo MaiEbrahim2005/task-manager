@@ -1,0 +1,5 @@
+venv/
+.env
+app/instance/tasks.db
+__pycache__/
+*.pyc
